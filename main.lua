@@ -11,6 +11,27 @@ local currentTrack = nil
 local currentState = nil
 local activeKiller = nil
 
+local bloxyShedOn = false
+local kjGuestOn = false
+
+local SHED_ORIGINAL = {
+    Slash = "rbxassetid://116618003477002",
+    EatChicken = "rbxassetid://121781457295101",
+}
+
+local SHED_BLOXY = {
+    Slash = "rbxassetid://110400453990786",
+    EatChicken = "rbxassetid://102343031936929",
+}
+
+local GUEST1337_ORIGINAL = {
+    Charge = "rbxassetid://106014898528300",
+}
+
+local GUEST1337_KJ = {
+    Charge = "rbxassetid://88600118696353",
+}
+
 local killerList = {
     { name = "c00lkidd",  display = "c00lkidd" },
     { name = "Noli",      display = "Noli" },
@@ -25,6 +46,12 @@ local skinList = {
     { path = {"Noli", "NarratorNoli"},         display = "Narrator Noleh" },
     { path = {"1x1x1x1", "Hacklord1x1x1x1"}, display = "Haxlord" },
 }
+
+local function getCurrentSurvivorName()
+    local character = Players.LocalPlayer.Character
+    if not character then return nil end
+    return character.Name
+end
 
 local function getKillerConfig(killerName)
     local killers = ReplicatedStorage:FindFirstChild("Assets") and
@@ -79,6 +106,62 @@ end
 
 local function getSkinAnims(pathTable)
     return animsFromConfig(getSkinConfig(pathTable))
+end
+
+local function getShedConfig()
+    local survivors = ReplicatedStorage:FindFirstChild("Assets") and
+                      ReplicatedStorage.Assets:FindFirstChild("Survivors")
+    if not survivors then return nil end
+    local folder = survivors:FindFirstChild("Shedletsky")
+    if not folder then return nil end
+    local config = folder:FindFirstChild("Config")
+    if not config then return nil end
+    local ok, t = pcall(require, config)
+    if not ok or not t then return nil end
+    return t
+end
+
+local function getGuest1337Config()
+    local survivors = ReplicatedStorage:FindFirstChild("Assets") and
+                      ReplicatedStorage.Assets:FindFirstChild("Survivors")
+    if not survivors then return nil end
+    local folder = survivors:FindFirstChild("Guest1337")
+    if not folder then return nil end
+    local config = folder:FindFirstChild("Config")
+    if not config then return nil end
+    local ok, t = pcall(require, config)
+    if not ok or not t then return nil end
+    return t
+end
+
+local function applyBloxyAnims(on)
+    local t = getShedConfig()
+    if not t or not t.Animations then
+        warn("Could not find Shedletsky config!")
+        return false
+    end
+    if on then
+        t.Animations.Slash = SHED_BLOXY.Slash
+        t.Animations.EatChicken = SHED_BLOXY.EatChicken
+    else
+        t.Animations.Slash = SHED_ORIGINAL.Slash
+        t.Animations.EatChicken = SHED_ORIGINAL.EatChicken
+    end
+    return true
+end
+
+local function applyKJAnims(on)
+    local t = getGuest1337Config()
+    if not t or not t.Animations then
+        warn("Could not find Guest 1337 config!")
+        return false
+    end
+    if on then
+        t.Animations.Charge = GUEST1337_KJ.Charge
+    else
+        t.Animations.Charge = GUEST1337_ORIGINAL.Charge
+    end
+    return true
 end
 
 local function detectCurrentAnims()
@@ -467,7 +550,7 @@ for i, skin in ipairs(skinList) do
     end)
 end
 
--- Other tab - Randomizer
+-- Other tab
 local randBtn = makeScrollBtn(tabScrollFrames["Other"], "🎲 Randomizer", 1)
 
 randBtn.MouseButton1Click:Connect(function()
@@ -486,6 +569,68 @@ randBtn.MouseButton1Click:Connect(function()
         randBtn.BackgroundColor3 = Color3.fromRGB(120, 0, 180)
         randBtn.Text = "🎲 Randomizer: ON"
         startLoop(anims)
+    end
+end)
+
+-- Bloxy Shed button (only works when playing as Shedletsky)
+local bloxyShedBtn = makeScrollBtn(tabScrollFrames["Other"], "bloxy shed anims", 2)
+
+bloxyShedBtn.MouseButton1Click:Connect(function()
+    if getCurrentSurvivorName() ~= "Shedletsky" then
+        bloxyShedBtn.Text = "bloxy shed anims: Need Shedletsky!"
+        task.delay(2, function()
+            bloxyShedBtn.Text = bloxyShedOn and "bloxy shed anims: ON" or "bloxy shed anims: OFF"
+        end)
+        return
+    end
+
+    bloxyShedOn = not bloxyShedOn
+
+    if bloxyShedOn then
+        local ok = applyBloxyAnims(true)
+        if not ok then
+            bloxyShedOn = false
+            return
+        end
+        nukeAllTracks()
+        bloxyShedBtn.BackgroundColor3 = Color3.fromRGB(0, 160, 0)
+        bloxyShedBtn.Text = "bloxy shed anims: ON"
+    else
+        applyBloxyAnims(false)
+        nukeAllTracks()
+        bloxyShedBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        bloxyShedBtn.Text = "bloxy shed anims: OFF"
+    end
+end)
+
+-- KJ Guest 1337 button (only works when playing as Guest1337)
+local kjGuestBtn = makeScrollBtn(tabScrollFrames["Other"], "KJ Guest 1337 anims", 3)
+
+kjGuestBtn.MouseButton1Click:Connect(function()
+    if getCurrentSurvivorName() ~= "Guest1337" then
+        kjGuestBtn.Text = "KJ Guest 1337 anims: Need Guest1337!"
+        task.delay(2, function()
+            kjGuestBtn.Text = kjGuestOn and "KJ Guest 1337 anims: ON" or "KJ Guest 1337 anims: OFF"
+        end)
+        return
+    end
+
+    kjGuestOn = not kjGuestOn
+
+    if kjGuestOn then
+        local ok = applyKJAnims(true)
+        if not ok then
+            kjGuestOn = false
+            return
+        end
+        nukeAllTracks()
+        kjGuestBtn.BackgroundColor3 = Color3.fromRGB(0, 160, 0)
+        kjGuestBtn.Text = "KJ Guest 1337 anims: ON"
+    else
+        applyKJAnims(false)
+        nukeAllTracks()
+        kjGuestBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        kjGuestBtn.Text = "KJ Guest 1337 anims: OFF"
     end
 end)
 
